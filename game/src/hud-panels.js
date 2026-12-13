@@ -154,18 +154,40 @@ function drawTensionMeter(ctx) {
   const fill = Math.min(1, r.tension / scale);
   ctx.fillStyle = r.tension >= limit ? '#ff4030' : r.tension > limit * 0.62 ? '#ffb02e' : '#57d977';
   ctx.beginPath(); ctx.roundRect(x, y, w * fill, h, 8); ctx.fill();
+  // Bright cap on the fill's leading edge, so the gap to the snap mark
+  // reads at a glance even mid-surge.
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillRect(x + w * fill - 2, y + 3, 4, h - 6);
   // Limit marker.
   const lx = x + (w * limit) / scale;
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(lx - 2, y - 6, 4, h + 12);
   text(ctx, `LINE TENSION · ${gearOf('line').name} snaps past the white mark`, x, y + h + 18, 15, DIM, 'left', 800);
-  // Progress: fish to pier.
+  // Headroom in numbers, escalating to a flashing strain warning once the
+  // line is past its limit and the snap clock is running.
+  if (r.tension >= limit) {
+    if (Math.sin(S.t * 16) > -0.35) {
+      text(ctx, 'STRAINING — EASE OFF!', x + w, y + h + 18, 16, '#ff6b57', 'right', 900);
+    }
+  } else if (r.tension > limit * 0.82) {
+    text(ctx, `tension ${Math.round(r.tension)} / ${limit} — near the snap point`,
+      x + w, y + h + 18, 15, '#ffb02e', 'right', 900);
+  } else {
+    text(ctx, `tension ${Math.round(r.tension)} / ${limit}`, x + w, y + h + 18, 15, DIM, 'right', 800);
+  }
+  // Progress: fish to pier, label on a dark backing so it stays readable
+  // wherever the blue fill happens to end.
   const py = y + h + 34;
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
   ctx.beginPath(); ctx.roundRect(x, py, w, 16, 7); ctx.fill();
   ctx.fillStyle = '#6fc3e8';
   ctx.beginPath(); ctx.roundRect(x, py, (w * r.progress) / 100, 16, 7); ctx.fill();
-  text(ctx, `fish to pier ${Math.round(r.progress)}%`, x + w, py + 8, 15, '#bfe6f7', 'right', 800);
+  const progressLabel = `fish to pier ${Math.round(r.progress)}%`;
+  ctx.font = '800 15px system-ui, "Segoe UI", sans-serif';
+  const labelW = ctx.measureText(progressLabel).width + 18;
+  ctx.fillStyle = 'rgba(13,17,34,0.72)';
+  ctx.beginPath(); ctx.roundRect(x + w - labelW, py - 3, labelW, 22, 8); ctx.fill();
+  text(ctx, progressLabel, x + w - 9, py + 8, 15, '#bfe6f7', 'right', 800);
 }
 
 function drawMiniLog(ctx) {
@@ -183,9 +205,11 @@ function drawMiniLog(ctx) {
   }
   S.log.slice(0, 4).forEach((entry, i) => {
     const ry = y + 62 + i * 34;
-    drawFish(ctx, entry.species, x + 34, ry, 34, 0, {});
-    text(ctx, entry.species.name, x + 66, ry - 7, 15.5, INK, 'left', 800);
-    text(ctx, `${entry.kg.toFixed(1)} kg · ${entry.clock}`, x + 66, ry + 11, 13, DIM, 'left', 600);
+    // Scale long species down so tail fins stay inside the panel.
+    const iconSize = Math.min(34, 44 / entry.species.length);
+    drawFish(ctx, entry.species, x + 37, ry, iconSize, 0, {});
+    text(ctx, entry.species.name, x + 68, ry - 7, 15.5, INK, 'left', 800);
+    text(ctx, `${entry.kg.toFixed(1)} kg · ${entry.clock}`, x + 68, ry + 11, 13, DIM, 'left', 600);
     text(ctx, `+${entry.coins}c`, x + w - 14, ry, 17, GOLD, 'right', 900);
   });
 }
@@ -236,11 +260,14 @@ function drawShop(ctx) {
     ctx.fill();
     ctx.stroke();
     text(ctx, GEAR[kind].label.toUpperCase(), cx + 20, cy + 34, 20, GOLD, 'left', 900);
-    text(ctx, cur.name, cx + 20, cy + 72, 24, INK, 'left', 900);
-    text(ctx, `Tier ${S.gearTier[kind] + 1} of 3 · ${cur.note}`, cx + 20, cy + 102, 15, DIM, 'left', 600);
+    text(ctx, cur.name, cx + 20, cy + 68, 24, INK, 'left', 900);
+    // Tier and note on separate lines: joined, the longest notes ran past
+    // the card's right edge.
+    text(ctx, `Tier ${S.gearTier[kind] + 1} of 3`, cx + 20, cy + 94, 14, GOLD, 'left', 900);
+    text(ctx, cur.note, cx + 20, cy + 114, 15, DIM, 'left', 600);
     const stat = kind === 'rod' ? `Cast reach ${Math.round(cur.reach * 100)}%`
       : kind === 'line' ? `Tension limit ${cur.tensionLimit}` : `Bite rate ×${cur.biteRate}`;
-    text(ctx, stat, cx + 20, cy + 132, 18, '#bfe6f7', 'left', 800);
+    text(ctx, stat, cx + 20, cy + 140, 18, '#bfe6f7', 'left', 800);
     if (next) {
       text(ctx, 'UPGRADE', cx + 20, cy + 176, 15, DIM, 'left', 900);
       text(ctx, next.name, cx + 20, cy + 204, 21, INK, 'left', 900);
@@ -276,7 +303,8 @@ function drawFullLog(ctx) {
       ctx.fillStyle = 'rgba(255,255,255,0.05)';
       ctx.fillRect(x + 20, ry - 20, w - 40, 40);
     }
-    drawFish(ctx, entry.species, x + 66, ry, 44, 0, {});
+    // Same containment as the mini log: long species scale down.
+    drawFish(ctx, entry.species, x + 68, ry, Math.min(44, 58 / entry.species.length), 0, {});
     text(ctx, entry.species.name, x + 112, ry, 20, INK, 'left', 800);
     text(ctx, rarityStars(entry.species.rarity), x + 330, ry, 16, GOLD, 'left', 900);
     text(ctx, `${entry.kg.toFixed(1)} kg · ${entry.clock}`, x + 448, ry, 18, DIM, 'left', 700);

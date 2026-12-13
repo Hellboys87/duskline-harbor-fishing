@@ -275,21 +275,52 @@ function drawSpotProps(ctx) {
     ctx.beginPath();
     ctx.ellipse(1130, 588, 70, 14, -0.2, 0, Math.PI * 2);
     ctx.fill();
-    // The namesake lantern on the rocks.
+    // The namesake lantern on the rocks: post, capped glass, a live flame,
+    // and its warm spill pooling on the stone below.
     const lx = 1086, ly = 560;
     ctx.strokeStyle = '#1d2233';
     ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(lx, ly + 46); ctx.lineTo(lx, ly); ctx.stroke();
-    const glow = ctx.createRadialGradient(lx, ly - 12, 2, lx, ly - 12, 74);
+    const glow = ctx.createRadialGradient(lx, ly - 12, 2, lx, ly - 12, 84);
     glow.addColorStop(0, 'rgba(255,214,130,0.85)');
     glow.addColorStop(1, 'rgba(255,214,130,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(lx - 80, ly - 92, 160, 160);
-    ctx.fillStyle = '#ffd682';
-    ctx.fillRect(lx - 9, ly - 24, 18, 24);
+    ctx.fillRect(lx - 90, ly - 102, 180, 180);
+    // Light pooling on the rock face under the lantern.
+    ctx.fillStyle = 'rgba(255,196,107,0.20)';
+    ctx.beginPath();
+    ctx.ellipse(lx, ly + 34, 58, 13, -0.12, 0, Math.PI * 2);
+    ctx.fill();
+    // Glass body, brighter at the flame's heart.
+    const glass = ctx.createRadialGradient(lx, ly - 12, 1, lx, ly - 12, 20);
+    glass.addColorStop(0, '#fff3c4');
+    glass.addColorStop(1, '#f2b04e');
+    ctx.fillStyle = glass;
+    ctx.fillRect(lx - 10, ly - 26, 20, 26);
+    // Flame, leaning and breathing with the night air.
+    const flicker = Math.sin(S.t * 9) * 1.6 + Math.sin(S.t * 23) * 0.7;
+    ctx.fillStyle = '#fff8e0';
+    ctx.beginPath();
+    ctx.ellipse(lx + flicker * 0.4, ly - 13, 3.4, 7 + flicker, flicker * 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    // Frame: corner bars, a cross brace, base tray and a peaked cap.
     ctx.strokeStyle = '#1d2233';
     ctx.lineWidth = 3;
-    ctx.strokeRect(lx - 9, ly - 24, 18, 24);
+    ctx.strokeRect(lx - 10, ly - 26, 20, 26);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(lx, ly - 26); ctx.lineTo(lx, ly);
+    ctx.moveTo(lx - 10, ly - 13); ctx.lineTo(lx + 10, ly - 13);
+    ctx.stroke();
+    ctx.fillStyle = '#1d2233';
+    ctx.fillRect(lx - 13, ly, 26, 4);
+    ctx.beginPath();
+    ctx.moveTo(lx - 15, ly - 26);
+    ctx.lineTo(lx, ly - 38);
+    ctx.lineTo(lx + 15, ly - 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(lx, ly - 41, 3.5, 0, Math.PI * 2); ctx.stroke();
   } else if (spot === 'channel') {
     for (const [x, y, c] of [[640, 392, '#c2493f'], [880, 356, '#3f7d5a'], [1090, 338, '#c2493f']]) {
       const bob = Math.sin(S.t * 1.8 + x) * 3;
